@@ -1,4 +1,5 @@
 import atexit
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ if __name__ == "__main__":
     from waitress import serve
 
     # The slow work, such as reading a scan, happens in a second program, so the website stays quick.
-    worker = subprocess.Popen([sys.executable, "worker.py"], cwd=Path(__file__).parent)
+    worker = subprocess.Popen([sys.executable, "worker.py", str(os.getpid())], cwd=Path(__file__).parent)
     atexit.register(worker.terminate)
     print(f"Eghodo is running at http://localhost:{app.config['PORT']}")
     serve(

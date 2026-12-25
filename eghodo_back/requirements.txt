@@ -17,4 +17,5 @@ python-dotenv==1.2.3
 reportlab==5.2.0
 requests==2.34.2
 shapely==2.2.0
+trimesh==5.2.6
 waitress==3.0.2

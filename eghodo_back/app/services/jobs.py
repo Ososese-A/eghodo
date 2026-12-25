@@ -23,9 +23,10 @@ BROKEN = "Something went wrong on our side. Try again, and tell us if it happens
 logger = logging.getLogger(__name__)
 
 
-def work_forever():
+def work_forever(wanted=lambda: True):
+    """Work until `wanted` says no. The piece of work at hand is always finished first."""
     asked_at = 0.0
-    while True:
+    while wanted():
         try:
             busy = work_once()
             emails.send_waiting()

@@ -168,7 +168,7 @@ def test_films_are_made_by_comfyui(app, tmp_path):
 
 def test_the_database_address_takes_any_password():
     uri = "mongodb+srv://<db_username>:<db_password>@cluster0.example.net/"
-    assert mongo_address(uri, "ese", "p@ss#1/") == "mongodb+srv://ese:p%40ss%231%2F@cluster0.example.net/"
+    assert mongo_address(uri, "ada", "p@ss#1/") == "mongodb+srv://ada:p%40ss%231%2F@cluster0.example.net/"
     with pytest.raises(RuntimeError):
         mongo_address(uri, "", "")
 
