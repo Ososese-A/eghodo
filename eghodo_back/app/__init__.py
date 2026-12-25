@@ -1,12 +1,12 @@
 from dotenv import load_dotenv
 from flask import Flask
 
-from app.config import load_config
+from app.config import ROOT, load_config
 from app.extensions import JWTCompatibleApi, jwt, mail, mongo
 
 
 def create_app(config_overrides=None):
-    load_dotenv()
+    load_dotenv(ROOT / ".env", encoding="utf-8-sig")
     app = Flask(__name__, static_folder=None)
     load_config(app, config_overrides)
     mongo.init_app(app)

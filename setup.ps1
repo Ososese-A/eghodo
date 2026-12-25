@@ -66,10 +66,17 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 # NOTE: STEP 2 - Settings file with its own secret
 if (-not (Test-Path .env)) {
     Step "Making the .env file"
+    Copy-Item .env.example .env
+}
+# Also for a .env that was made by hand. Everything else in it stays as it is.
+$text = [IO.File]::ReadAllText("$PSScriptRoot\.env")
+if ($text -notmatch "(?m)^JWT_SECRET_KEY=\S{32,}") {
+    Step "Adding the login secret to .env"
     $secret = & $python -c "import secrets; print(secrets.token_hex(32))"
-    $lines = (Get-Content .env.example) -replace "^JWT_SECRET_KEY=$", "JWT_SECRET_KEY=$secret"
-    # Without the invisible mark that Windows PowerShell puts at the start of a file.
-    [IO.File]::WriteAllLines("$PSScriptRoot\.env", $lines)
+    Check "Making the login secret"
+    $text = $text -replace "(?m)^[ \t]*JWT_SECRET_KEY[ \t]*=[^\r\n]*(\r?\n)?", ""
+    # Written without the invisible mark that Windows PowerShell puts at the start of a file.
+    [IO.File]::WriteAllText("$PSScriptRoot\.env", "JWT_SECRET_KEY=$secret`r`n$text")
 }
 
 # NOTE: STEP 3 - Backend packages
