@@ -4,11 +4,12 @@ import struct
 import ezdxf
 import numpy as np
 import pytest
+from ezdxf.enums import TextEntityAlignment
 from shapely import box, unary_union
 
 from app.readers.DXF_plans import DXF_plans, wall_end_gaps
 from app.readers.Reader_base import Reader_Error
-from app.services import plans, scene_file
+from app.services import building, plans, scene_file
 
 
 def test_drawing_gives_every_room_to_the_centimetre(dxf_plan, ifc_plan):
@@ -119,3 +120,69 @@ def test_a_floor_plan_sheet_may_mention_a_section(samples, dxf_plan, tmp_path):
     ]
     assert [opening["kind"] for opening in storey["openings"]] == [opening["kind"] for opening in wanted["openings"]]
     assert storey["stair"] == wanted["stair"]
+
+
+def filled_house(folder):
+    """A floor drawn the way Revit does it: filled walls, a loose lift shaft, and a stair that turns round it."""
+    drawing = ezdxf.new(units=6)
+    space = drawing.modelspace()
+
+    def fill(layer, *boxes):
+        hatch = space.add_hatch(dxfattribs={"layer": layer})
+        hatch.set_solid_fill()
+        for x1, y1, x2, y2 in boxes:
+            hatch.paths.add_polyline_path([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], is_closed=True)
+
+    def lines(layer, *ends):
+        for x1, y1, x2, y2 in ends:
+            space.add_line((x1, y1), (x2, y2), dxfattribs={"layer": layer})
+
+    # The outside wall leaves a 3 m sliding door open at the bottom. Its top side has lines and no fill.
+    fill("A-WALL", (0, 0, 1, 0.2), (4, 0, 10, 0.2), (0, 0, 0.2, 8), (9.8, 0, 10, 8))
+    fill("A-WALL", (5, 0.2, 5.2, 3), (5, 3.9, 5.2, 7.8))
+    lines("A-WALL", (0, 8, 10, 8), (0.2, 7.8, 9.8, 7.8))
+    # One loose lift shaft and two columns that touch a wall share a layer that says nothing.
+    shaft = [(6.6, 3, 6.8, 5), (8.2, 3, 8.4, 5), (6.8, 3, 8.2, 3.2), (6.8, 4.8, 7, 5), (8, 4.8, 8.2, 5)]
+    fill("A-DETL", *shaft, (0.2, 0.2, 0.5, 0.5), (9.5, 0.2, 9.8, 0.5), (0.2, 7.5, 0.5, 7.8), (9.5, 7.5, 9.8, 7.8),
+         (4.7, 0.2, 5, 0.5), (4.7, 7.5, 5, 7.8))  # fmt: skip
+    # Left flight down, middle flight to the right, right flight up. The zigzag cuts the first one.
+    lines("S-STRS", *[(5.4, 4.5 - 0.25 * step, 6.5, 4.5 - 0.25 * step) for step in range(7)])
+    lines("S-STRS", *[(6.7 + 0.25 * step, 1.8, 6.7 + 0.25 * step, 2.9) for step in range(7)])
+    lines("S-STRS", *[(8.6, 3 + 0.25 * step, 9.7, 3 + 0.25 * step) for step in range(7)])
+    lines("S-STRS", (5.4, 3.1, 6.5, 3.6))
+
+    def symbol(layer, name, place, *ends):
+        block = drawing.blocks.new(name)
+        for x1, y1, x2, y2 in ends:
+            block.add_line((x1, y1), (x2, y2))
+        space.add_blockref(name, place, dxfattribs={"layer": layer})
+
+    symbol("A-DOOR", "Sliding 3_0W x 2_6H", (2.5, 0.1), (-1.5, -0.08, 1.5, -0.08), (-1.5, 0.08, 1.5, 0.08))
+    symbol("A-GLAZ", "Casement 900 X 1200", (2, 7.9), (-0.45, 0, 0.45, 0), (-0.45, 0.05, 0.45, 0.05))
+    symbol("P-SANR-FIXT", "Wall-Hung WC", (1, 5), (0, 0, 0.4, 0), (0.4, 0, 0.4, 0.6), (0.4, 0.6, 0, 0.6))
+    for x, y, words in ((2.5, 4, "STUDIO"), (2.5, 3.7, "36 m²"), (7.5, 7, "Hall"), (7.5, 4, "Lift")):
+        space.add_text(words, height=0.15, dxfattribs={"layer": "A-AREA-IDEN"}).set_placement(
+            (x, y), align=TextEntityAlignment.MIDDLE_CENTER
+        )
+    path = folder / "filled.dxf"
+    drawing.saveas(path)
+    return path
+
+
+def test_filled_walls_and_a_turning_stair(tmp_path):
+    plan = DXF_plans().read([filled_house(tmp_path)])
+    storey = plan["storeys"][0]
+    assert sorted(room["name"] for room in storey["rooms"]) == ["Hall", "Lift", "Studio"]
+    assert plan["problems"] == []
+
+    sizes = {opening["kind"]: opening for opening in storey["openings"]}
+    assert abs(sizes["door"]["width"] - 3) < 0.05 and sizes["door"]["head"] == 2.6
+    assert abs(sizes["window"]["width"] - 0.9) < 0.05 and abs(sizes["window"]["sill"] - 1.4) < 0.01
+
+    # The zigzag tells which end is the start, and the last flight ends at the floor above.
+    flights = storey["stair"]["flights"]
+    assert [flight["steps"] for flight in flights] == [6, 6, 6]
+    assert flights[0]["start"][1] > flights[0]["end"][1] and flights[2]["end"][1] > flights[2]["start"][1]
+    parts = building.stair_parts(storey)
+    assert len(parts) == 5 and abs(parts[-1]["high"] - storey["floor_to_floor"]) < 1e-6
+    assert all(face.polygon.area > 0 for face in building.build(plan))

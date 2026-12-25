@@ -20,6 +20,8 @@ ROOF_EDGE = 0.3
 ROOF_THICKNESS = 0.2
 STEP_HEIGHT = 0.175
 BODY = 0.22
+SLAB = 0.2
+HEAD_ROOM = 2.0
 
 
 def build(plan):
@@ -42,6 +44,7 @@ def storey_faces(storeys, number):
     storey = storeys[number]
     low, top = storey["elevation"], storey["elevation"] + storey["ceiling"]
     next_floor = low + storey["floor_to_floor"]
+    storey = {**storey, "openings": [*storey["openings"], *stair_openings(storey)]}
     walls = shape(storey["walls"])
     gaps = [Polygon(opening["shape"]) for opening in storey["openings"]]
     # The walls with every opening filled in. Openings are then holes in its upright faces.
@@ -76,10 +79,11 @@ def storey_faces(storeys, number):
         above = room.difference(stair_up) if stair_up else room
         faces += flat_faces(above, top, False, kind="ceiling", material="ceiling", storey=number)
     if stair_up:
-        for start, end in edges_facing_out(stair_up.exterior, False):
-            faces.append(wall_face(start, end, top, next_floor, kind="fitting", material="wall",
-                                   storey=number))  # fmt: skip
-        faces += stair_faces(storey["stair"], low, next_floor, number)
+        for part in polygons_of(stair_up):
+            for start, end in edges_facing_out(part.exterior, False):
+                faces.append(wall_face(start, end, top, next_floor, kind="fitting", material="wall",
+                                       storey=number))  # fmt: skip
+        faces += stair_faces(storey, number)
 
     # NOTE: What is open to the sky gets a roof
     over = shape(storeys[number + 1]["outline"]) if number + 1 < len(storeys) else None
@@ -148,10 +152,118 @@ def reveal_faces(opening, low, number):
 
 
 def stair_hole(storey):
-    return box(*storey["stair"]["box"]) if storey.get("stair") else None
+    stair = storey.get("stair")
+    if not stair:
+        return None
+    if "box" in stair:
+        return box(*stair["box"])
+    return unary_union([part["area"].buffer(0.005, join_style="mitre") for part in stair_parts(storey)])
 
 
-def stair_faces(stair, low, top, number):
+def stair_parts(storey):
+    """The flights of a turning stair and the landings between them, with their heights above the floor."""
+    flights = (storey.get("stair") or {}).get("flights", [])
+    # Every flight has one riser more than it has treads: the last one steps up to the landing.
+    risers = sum(flight["steps"] + 1 for flight in flights)
+    parts, height, before = [], 0.0, None
+    for index, flight in enumerate(flights):
+        start, end = np.array(flight["start"]), np.array(flight["end"])
+        along = (end - start) / np.hypot(*(end - start))
+        across = np.array([along[1], -along[0]]) * flight["width"] / 2
+        if index:
+            parts.append({"area": landing(before, (start - across, start + across)), "low": height, "high": height})
+        rise = storey["floor_to_floor"] / risers * (flight["steps"] + 1)
+        parts.append({
+            "area": Polygon([start - across, start + across, end + across, end - across]),
+            "low": height, "high": height + rise, "flight": flight,
+        })  # fmt: skip
+        height += rise
+        before = along, (end - across, end + across)
+    return parts
+
+
+def landing(before, after):
+    """The rectangle, in line with the flight before it, that holds the end of one flight and the start of the next."""
+    along, edge = before
+    across = np.array([along[1], -along[0]])
+    points = np.array([*edge, *after])
+    x, y = points @ along, points @ across
+    if np.ptp(x) < 0.3:
+        # Flights side by side turn on a landing as deep as the stair is wide.
+        x = np.array([x.min(), x.min() + np.hypot(*(edge[1] - edge[0]))])
+    corners = ((x.min(), y.min()), (x.max(), y.min()), (x.max(), y.max()), (x.min(), y.max()))
+    return Polygon([along * a + across * b for a, b in corners])
+
+
+def stair_openings(storey):
+    """Where a turning stair goes through a wall, the wall stops under the stair."""
+    walls, openings = shape(storey["walls"]), []
+    for part in stair_parts(storey):
+        for piece in polygons_of(walls.intersection(part["area"])):
+            sill = max(0.0, part["low"] - SLAB)
+            if piece.area < 0.03 or storey["ceiling"] - sill < 0.2:
+                continue
+            corners = np.array(piece.minimum_rotated_rectangle.exterior.coords)[:4]
+            if np.hypot(*(corners[1] - corners[0])) < np.hypot(*(corners[2] - corners[1])):
+                corners = np.roll(corners, -1, axis=0)
+            openings.append({"id": "stair", "kind": "opening", "shape": corners.tolist(), "sill": sill,
+                             "head": storey["ceiling"]})  # fmt: skip
+    return openings
+
+
+def turning_stair_faces(storey, number):
+    """Every flight and landing is a slab, so the room under a stair stays open."""
+    faces = []
+    about = {"kind": "stair", "material": "stair", "storey": number}
+    for part in stair_parts(storey):
+        low = storey["elevation"] + part["low"]
+        if "flight" not in part:
+            faces += flat_faces(part["area"], low, **about)
+            faces += flat_faces(part["area"], low - SLAB, False, **about)
+            for start, end in edges_facing_out(part["area"].exterior, True):
+                faces.append(wall_face(start, end, low - SLAB, low, **about))
+            continue
+        flight = part["flight"]
+        start, end = np.array(flight["start"]), np.array(flight["end"])
+        length, count = float(np.hypot(*(end - start))), flight["steps"]
+        along = (end - start) / length
+        across = np.array([along[1], -along[0]]) * flight["width"] / 2
+        tread, rise = length / count, (part["high"] - part["low"]) / (count + 1)
+        side = []
+        for step in range(count + 1):
+            near = start + along * tread * step
+            faces.append(wall_face(near - across, near + across, low + rise * step, low + rise * (step + 1), **about))
+            if step == count:
+                break
+            far = near + along * tread
+            faces += flat_faces(Polygon([near - across, near + across, far + across, far - across]),
+                                low + rise * (step + 1), **about)  # fmt: skip
+            side += [(tread * step, rise * (step + 1)), (tread * (step + 1), rise * (step + 1))]
+        under = [(length, rise * count - SLAB), (0.0, -min(SLAB, part["low"]))]
+        side += under
+        for sign in (1, -1):
+            first, last = (start + across, end + across) if sign > 0 else (end - across, start - across)
+            face = wall_face(first, last, low, low + 1, **about)
+            face.polygon = Polygon(side if sign > 0 else [(length - x, y) for x, y in side]).buffer(0)
+            faces.append(face)
+        # The sloping underside.
+        slope = np.array([*(along * length), under[0][1] - under[1][1]])
+        reach = float(np.linalg.norm(slope))
+        u = np.array([*(-across / np.hypot(*across)), 0.0])
+        face = Face(origin=np.array([*(start + across), low + under[1][1]]), u=u, v=slope / reach,
+                    polygon=box(0, 0, flight["width"], reach), **about)  # fmt: skip
+        if face.normal[2] > 0:
+            face = Face(origin=np.array([*(start - across), low + under[1][1]]), u=-u, v=slope / reach,
+                        polygon=box(0, 0, flight["width"], reach), **about)  # fmt: skip
+        faces.append(face)
+    return faces
+
+
+def stair_faces(storey, number):
+    stair, low = storey["stair"], storey["elevation"]
+    if "flights" in stair:
+        return turning_stair_faces(storey, number)
+    top = low + storey["floor_to_floor"]
     x1, y1, x2, y2 = stair["box"]
     start, end = np.array(stair["start"]), np.array(stair["end"])
     length = float(np.hypot(*(end - start)))
@@ -254,7 +366,7 @@ def name_rooms(faces, storeys):
         )
 
 
-def walking_area(storey, faces, number):
+def walking_area(storey, faces, number, below=None):
     """Where a visitor can stand: the floor, less the walls, seen from hip height."""
     rooms = [shape(room["polygon"]) for room in storey["rooms"]]
     doors = [
@@ -265,7 +377,11 @@ def walking_area(storey, faces, number):
     # An opening in a model without a door still lets people through: the walls there have no face.
     area = unary_union([*[room.buffer(0.002) for room in rooms], *doors])
     if storey.get("stair"):
-        area = area.difference(stair_hole(storey))
+        parts = stair_parts(storey)
+        low = [part["area"] for part in parts if part["low"] - SLAB < HEAD_ROOM]
+        area = area.difference(unary_union(low) if parts else stair_hole(storey))
+    if below and below.get("stair"):
+        area = area.difference(stair_hole(below))
     blocked = [
         LineString(face.to_world([[x1, 0], [x2, 0]])[:, :2]).buffer(0.01)
         for face in faces

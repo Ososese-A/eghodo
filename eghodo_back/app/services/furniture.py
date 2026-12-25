@@ -8,6 +8,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 from app.readers.Reader_base import shape
+from app.services import building
 from app.utils.face_action import box_faces, ring_edges
 
 FABRIC, WOOD, WHITE, DARK, METAL, LINEN, RUG = (
@@ -154,8 +155,7 @@ def keep_clear(storey, polygon):
         if opening["sill"] < 0.3 and gap.distance(polygon) < 0.05:
             areas.append(gap.buffer(0.85 if opening["kind"] == "door" else 0.7, cap_style="flat", join_style="mitre"))
     if storey.get("stair"):
-        x1, y1, x2, y2 = storey["stair"]["box"]
-        areas.append(Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)]).buffer(0.5))
+        areas.append(building.stair_hole(storey).buffer(0.5, join_style="mitre"))
     return unary_union(areas) if areas else Polygon()
 
 
