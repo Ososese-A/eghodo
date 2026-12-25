@@ -35,6 +35,8 @@ You need Windows 10 or 11, 16 GB of memory and about 10 GB of free space.
    powershell -ExecutionPolicy Bypass -File .\start.ps1
    ```
 
+To get a newer version later, close Eghodo, run `update.ps1` the same way, and start it again.
+
 `.env` stays on your computer and Git ignores it. This repository is public, so never put a password
 or key in any other file. After a change in `.env`, start Eghodo again.
 
@@ -56,8 +58,8 @@ build button. Then open **Site scans** and send `site_scan.laz`. The mistakes ar
 
 | File | What to know |
 | --- | --- |
-| DXF | One file for each floor, lowest first. From AutoCAD use **Save As, DXF**. DWG cannot be read. |
-| IFC | One file for the whole house, from Revit or ArchiCAD. This is the better choice for site checks. |
+| IFC | The best choice. One file for the whole house, with its heights. In Revit use **File, Export, IFC**. |
+| DXF | The floor plan of each floor, lowest first. Sections, elevations, site plans and roof plans cannot be used. From AutoCAD use **Save As, DXF**. DWG cannot be read. |
 | LAZ, LAS, PLY | The site scan, up to 4 GB, in metres. |
 
 A DXF is flat, so it does not say how high the ceilings and windows are. Correct those heights on the

@@ -31,7 +31,7 @@ def load_config(app, overrides=None):
     public_url = os.getenv("PUBLIC_URL", "http://localhost:5070").rstrip("/")
     app.config.from_mapping(
         HOST=os.getenv("HOST", "127.0.0.1"),
-        PORT=int(os.getenv("PORT", "5271")),
+        PORT=int(os.getenv("PORT", "5070")),
         PUBLIC_URL=public_url,
         # Only these names open the app, which stops other sites from pretending to be it.
         TRUSTED_HOSTS=["localhost", "127.0.0.1", urlsplit(public_url).hostname],
