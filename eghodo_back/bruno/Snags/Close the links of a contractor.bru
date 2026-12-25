@@ -1,0 +1,21 @@
+meta {
+  name: Close the links of a contractor
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/houses/{{houseId}}/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "assignee": "Tunde Plumbing"
+  }
+}

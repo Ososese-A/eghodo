@@ -1,0 +1,462 @@
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  flex: none;
+  padding: 0.6rem 0;
+  color: var(--soft);
+  text-decoration: none;
+  box-shadow: inset 0 -3px 0 transparent;
+}
+
+.tabs a.active {
+  font-weight: 620;
+  color: var(--wine);
+  box-shadow: inset 0 -3px 0 var(--wine);
+}
+
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--smoke_deep);
+  border-radius: calc(var(--round) + 2px);
+}
+
+.choice button {
+  min-height: 38px;
+  padding: 0.3rem 0.85rem;
+  background: none;
+  border-color: transparent;
+}
+
+.choice button[aria-pressed="true"] {
+  color: var(--smoke);
+  background: var(--wine);
+}
+
+/* The plan is always drawn the same way: wine walls on white rooms. */
+
+.floor_plan {
+  display: block;
+  width: 100%;
+  max-height: 76vh;
+  touch-action: manipulation;
+}
+
+.floor_plan .room {
+  fill: var(--white);
+}
+
+.floor_plan .can_press {
+  cursor: pointer;
+}
+
+.floor_plan .can_press:hover {
+  fill: #f1e8e6;
+}
+
+.floor_plan .room.chosen {
+  fill: #dcc6c6;
+}
+
+.floor_plan .walls {
+  fill: var(--wine);
+  pointer-events: none;
+}
+
+.floor_plan .room_name {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+  fill: var(--soft);
+}
+
+.opening {
+  cursor: pointer;
+  fill: #d9b9a8;
+}
+
+.opening.window {
+  fill: #a9bccb;
+}
+
+.opening.gap {
+  fill: var(--smoke_deep);
+}
+
+.opening.chosen {
+  fill: #e08a3c;
+}
+
+.mark {
+  cursor: pointer;
+}
+
+.mark circle {
+  fill: var(--wine);
+  stroke: var(--white);
+  stroke-width: 0.05;
+}
+
+.mark.major circle {
+  fill: #a6606f;
+}
+
+.mark.minor circle {
+  fill: #8f7d79;
+}
+
+.mark.chosen circle {
+  stroke: #e08a3c;
+  stroke-width: 0.09;
+}
+
+.mark text {
+  font-weight: 650;
+  text-anchor: middle;
+  fill: var(--white);
+}
+
+.new_mark {
+  fill: #e08a3c;
+}
+
+.drawings {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 42rem;
+}
+
+.drawings input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  opacity: 0;
+}
+
+.file_label {
+  padding: 1.6rem 2rem;
+  font-weight: 560;
+  color: var(--wine);
+  cursor: pointer;
+  background: var(--white);
+  border: 1px dashed var(--wine_mid);
+  border-radius: var(--round);
+}
+
+input:focus-visible + .file_label {
+  outline: 3px solid var(--wine_mid);
+  outline-offset: 2px;
+}
+
+.drawings ol {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.drawings li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.check_plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.check_plan > div {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.plan_lists > * {
+  max-width: 100%;
+}
+
+.heights {
+  display: flex;
+  gap: 1rem;
+}
+
+.number_box input {
+  width: 6.5rem;
+}
+
+.room_list,
+.plan_lists details {
+  width: 100%;
+}
+
+.room_list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+.room_list input {
+  flex: 1;
+  min-width: 0;
+}
+
+.room_list span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.room_list .chosen input {
+  background: #f3e7e5;
+}
+
+.plan_lists tr.chosen {
+  background: #f3e7e5;
+}
+
+.plan_lists table input {
+  width: 5.2rem;
+}
+
+.walk_parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2.25rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.walk_parts section,
+.walk_parts form,
+.new_scan,
+.scan {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.walk_parts section > button {
+  justify-self: start;
+}
+
+.new_scan > p {
+  max-width: 68ch;
+}
+
+.scan {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.scan h3 span {
+  font-weight: 400;
+  font-stretch: 100%;
+  color: var(--soft);
+}
+
+.scan > .link {
+  justify-self: start;
+}
+
+.scan details form {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  margin-top: 0.9rem;
+}
+
+.scan details .row_form {
+  width: 100%;
+}
+
+.heat {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.heat .view {
+  width: 100%;
+  height: min(68vh, 40rem);
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
+.heat figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  font-size: 0.925rem;
+}
+
+.heat i {
+  display: inline-block;
+  width: 1rem;
+  height: 0.8rem;
+  vertical-align: -0.05em;
+  border-radius: 2px;
+}
+
+.heat i.ramp {
+  width: 6rem;
+}
+
+.snag_bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+}
+
+.snags {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+}
+
+.snag_plan {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.snag_list,
+.snag_list > ol {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.snag_list > ol > li {
+  background: var(--white);
+  border-radius: var(--round);
+}
+
+.snag_line {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  font-weight: 400;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-color: transparent;
+}
+
+.snag_line strong {
+  display: block;
+  font-weight: 580;
+}
+
+.snag_line span span {
+  color: var(--soft);
+}
+
+.snag_number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--white);
+  background: var(--wine);
+  border-radius: 1rem;
+}
+
+.major .snag_number {
+  background: #a6606f;
+}
+
+.minor .snag_number {
+  background: #8f7d79;
+}
+
+.snag_details,
+.new_snag {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0.25rem 1rem 1.1rem;
+}
+
+.snag_details form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.snag_details ol,
+.fixes li ol {
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+
+.snag_details .row_form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+.new_snag {
+  padding: 1rem;
+  background: var(--smoke_deep);
+  border-radius: var(--round);
+}
+
+.new_snag > button,
+.new_snag > .button {
+  justify-self: start;
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.photos img {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  object-fit: cover;
+  border-radius: var(--round);
+}
+
+.history {
+  padding: 0.25rem 0 0.75rem;
+  font-size: 0.925rem;
+  color: var(--soft);
+}
+
+@media (max-width: 860px) {
+  .check_plan,
+  .snags {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .snag_plan {
+    position: static;
+  }
+
+  .floor_plan {
+    max-height: 60vh;
+  }
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Make an account
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-up
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "company": "Your company",
+    "email": "you@example.com",
+    "password": "your password"
+  }
+}
+
+script:post-response {
+  if (res.body.data) bru.setEnvVar("token", res.body.data.token);
+}

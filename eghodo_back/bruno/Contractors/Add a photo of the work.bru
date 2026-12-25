@@ -1,0 +1,15 @@
+meta {
+  name: Add a photo of the work
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/public/fixes/{{fixToken}}/{{snagId}}/photos
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  photo: @file(photo.jpg)
+}

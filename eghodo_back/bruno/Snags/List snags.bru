@@ -1,0 +1,15 @@
+meta {
+  name: List snags
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/houses/{{houseId}}/snags
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

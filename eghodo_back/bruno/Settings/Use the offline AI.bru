@@ -1,0 +1,21 @@
+meta {
+  name: Use the offline AI
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "ai": "offline"
+  }
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Close the public page
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/houses/{{houseId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "public": false
+  }
+}

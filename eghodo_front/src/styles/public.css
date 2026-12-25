@@ -1,0 +1,124 @@
+.public > header {
+  display: flex;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+  padding: 0.6rem clamp(1rem, 4vw, 3rem);
+  color: var(--smoke);
+  background: var(--wine);
+}
+
+.public > header strong {
+  font-size: 1.1rem;
+  font-stretch: 116%;
+}
+
+.public > header span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #dcc9cb;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public > header .button {
+  flex: none;
+}
+
+.public .walkthrough {
+  height: calc(100svh - 9rem);
+  margin: 0;
+  border-radius: 0;
+}
+
+.public_parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2.5rem clamp(2rem, 6vw, 5rem);
+  max-width: 1200px;
+  padding: clamp(1.75rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem) 5rem;
+  margin: 0 auto;
+}
+
+.public_parts section {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 68ch;
+}
+
+.public_parts h1 + h2 {
+  font-weight: 460;
+}
+
+.rooms {
+  margin-top: 0.75rem;
+}
+
+.rooms dl > div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rooms dd {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.contact form {
+  display: grid;
+  gap: 1rem;
+}
+
+.contact > .button {
+  justify-self: start;
+}
+
+.fixes {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 44rem;
+  padding: 1.5rem 1rem 4rem;
+  margin: 0 auto;
+}
+
+.fixes .floor_plan {
+  max-height: 55vh;
+}
+
+.fixes > ol {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.fixes > ol > li {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--white);
+  border-radius: var(--round);
+}
+
+.fixes h2 {
+  font-size: 1.1rem;
+}
+
+.fixes form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (max-width: 800px) {
+  .public_parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .public .walkthrough {
+    height: 72svh;
+  }
+}

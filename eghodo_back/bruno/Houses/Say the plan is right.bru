@@ -1,0 +1,25 @@
+meta {
+  name: Say the plan is right
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/houses/{{houseId}}/plan
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "furnished": true,
+    "storeys": [
+      { "name": "Ground floor", "ceiling": 3.0, "floor_to_floor": 3.15 },
+      { "name": "First floor", "ceiling": 3.0, "floor_to_floor": 3.15 }
+    ]
+  }
+}

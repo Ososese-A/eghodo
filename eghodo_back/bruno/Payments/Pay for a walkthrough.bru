@@ -1,0 +1,26 @@
+meta {
+  name: Pay for a walkthrough
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "kind": "walkthrough",
+    "target": "{{houseId}}"
+  }
+}
+
+script:post-response {
+  if (res.body.data) bru.setEnvVar("orderId", res.body.data.id);
+}

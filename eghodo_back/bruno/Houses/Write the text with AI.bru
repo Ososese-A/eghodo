@@ -1,0 +1,15 @@
+meta {
+  name: Write the text with AI
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/houses/{{houseId}}/text
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

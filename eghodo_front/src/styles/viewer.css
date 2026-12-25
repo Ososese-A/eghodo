@@ -1,0 +1,126 @@
+.walkthrough {
+  position: relative;
+  height: min(72vh, 46rem);
+  min-height: 25rem;
+  overflow: hidden;
+  background: var(--wine_deep);
+  border-radius: var(--round);
+}
+
+.walkthrough .view {
+  position: absolute;
+  inset: 0;
+}
+
+.walkthrough canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.walkthrough canvas:active {
+  cursor: grabbing;
+}
+
+.walkthrough canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+.walkthrough > .working {
+  position: absolute;
+  inset: auto 1.5rem 1.5rem;
+  color: var(--smoke);
+}
+
+.walkthrough.failed {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  color: var(--smoke);
+}
+
+.view_top {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.view_top .choice {
+  pointer-events: auto;
+}
+
+.view_help {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem;
+  pointer-events: none;
+  background: var(--smoke);
+  border-radius: var(--round);
+  transform: translateX(-50%);
+}
+
+.view_room {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0.6rem 1.1rem;
+  color: var(--smoke);
+  pointer-events: none;
+  background: var(--wine);
+  border-top-right-radius: var(--round);
+}
+
+.mini_plan {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 2.4rem;
+  display: grid;
+  gap: 0.3rem;
+  justify-items: end;
+  width: clamp(7.5rem, 17vw, 12.5rem);
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  background: rgb(246 245 243 / 92%);
+  border-radius: var(--round);
+}
+
+.mini_plan.closed {
+  width: auto;
+}
+
+.mini_plan button {
+  min-height: 1.6rem;
+}
+
+.mini_plan .floor_plan {
+  max-height: 34vh;
+}
+
+.impression {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--white);
+  pointer-events: none;
+  text-shadow: 0 0 4px rgb(42 26 30 / 90%), 0 0 2px rgb(42 26 30 / 90%);
+}
+
+@media (max-width: 560px) {
+  .walkthrough {
+    height: 74svh;
+    margin: 0 -1rem;
+    border-radius: 0;
+  }
+
+  .view_top .choice button {
+    padding: 0.3rem 0.6rem;
+  }
+}

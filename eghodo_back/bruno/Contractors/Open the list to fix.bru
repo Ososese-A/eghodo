@@ -1,0 +1,11 @@
+meta {
+  name: Open the list to fix
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/public/fixes/{{fixToken}}
+  body: none
+  auth: none
+}

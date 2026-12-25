@@ -1,0 +1,19 @@
+meta {
+  name: Add a photo
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/snags/{{snagId}}/photos
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  photo: @file(photo.jpg)
+}
