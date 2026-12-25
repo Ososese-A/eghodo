@@ -48,13 +48,9 @@ def find_rooms(walls, gaps):
     solid = solid.buffer(-0.01, join_style="mitre")
     parts = polygons_of(solid)
     outline = unary_union([Polygon(part.exterior) for part in parts])
-    rooms = []
-    for part in parts:
-        for ring in part.interiors:
-            # Walls that stand free inside a room are cut out of it again.
-            room = Polygon(ring).difference(solid)
-            rooms += [piece for piece in polygons_of(room) if piece.area >= LEAST_ROOM]
-    return rooms, outline
+    # Walls that stand free inside a room, such as a lift shaft, are cut out of it again.
+    space = unary_union([Polygon(ring) for part in parts for ring in part.interiors]).difference(solid)
+    return [room for room in polygons_of(space) if room.area >= LEAST_ROOM], outline
 
 
 def rings(shape):

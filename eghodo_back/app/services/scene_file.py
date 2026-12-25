@@ -5,6 +5,7 @@ import struct
 
 import numpy as np
 from shapely.geometry import LineString, Point, box
+from shapely.ops import unary_union
 
 from app.readers.Reader_base import rings, shape
 from app.services import building, furniture, lighting
@@ -42,7 +43,7 @@ def describe(plan, faces, white):
     storeys = plan["storeys"]
     described = []
     for number, storey in enumerate(storeys):
-        area = building.walking_area(storey, faces, number)
+        area = building.walking_area(storey, faces, number, storeys[number - 1] if number else None)
         described.append({
             "name": storey["name"], "elevation": storey["elevation"], "ceiling": storey["ceiling"],
             "walk": rings(area), "walls": rings(shape(storey["walls"]).simplify(0.01)),
@@ -53,23 +54,24 @@ def describe(plan, faces, white):
     top = storeys[-1]["elevation"] + storeys[-1]["floor_to_floor"]
     return {
         "white": white, "storeys": described, "bounds": [x1, y1, x2, y2, top],
-        "views": room_views(described), "eye": EYE,
+        "views": room_views(described, faces), "eye": EYE,
     }  # fmt: skip
 
 
-def room_views(storeys):
+def room_views(storeys, faces):
     """The best place to stand in each main room, for the video and for jumping to a room."""
     views = []
     for number, storey in enumerate(storeys):
         walk = shape(storey["walk"]) if storey["walk"] else None
         if walk is None or walk.is_empty:
             continue
+        screens = screens_in(faces, number, storey["elevation"])
         for room in storey["rooms"]:
             if room["kind"] == "outside" or room["area"] < 1.5:
                 continue
             polygon = shape(room["polygon"])
             area = polygon.buffer(-0.3).intersection(walk)
-            spot = best_spot(area if not area.is_empty else polygon.buffer(-0.2).intersection(walk), polygon)
+            spot = best_spot(area if not area.is_empty else polygon.buffer(-0.2).intersection(walk), polygon, screens)
             if spot:
                 views.append({"room": room["id"], "name": room["name"], "kind": room["kind"], "area": room["area"],
                               "storey": number, "from": spot[0], "to": spot[1]})  # fmt: skip
@@ -78,7 +80,20 @@ def room_views(storeys):
     )
 
 
-def best_spot(area, polygon):
+def screens_in(faces, number, floor):
+    """Open door leaves and high furniture, seen from above. A visitor should not start right behind one."""
+    lines = []
+    for face in faces:
+        if face.storey != number or abs(face.normal[2]) > 0.1:
+            continue
+        if face.kind == "furniture" or (face.kind == "fitting" and face.material == "door"):
+            x1, _, x2, y2 = face.polygon.bounds
+            if face.origin[2] + y2 > floor + 1.4:
+                lines.append(LineString(face.to_world([[x1, 0], [x2, 0]])[:, :2]))
+    return unary_union(lines)
+
+
+def best_spot(area, polygon, screens):
     pieces = polygons_of(area)
     if not pieces:
         return None
@@ -87,6 +102,7 @@ def best_spot(area, polygon):
     middle = polygon.centroid
     if not polygon.contains(middle):
         middle = polygon.representative_point()
+    blocked = unary_union([polygon.boundary, screens.intersection(polygon.buffer(0.05))])
     best = None
     for x in np.linspace(x1, x2, 14):
         for y in np.linspace(y1, y2, 14):
@@ -100,7 +116,13 @@ def best_spot(area, polygon):
             side = polygon.exterior.intersection(sight)
             reach = 12 if side.is_empty else spot.distance(side)
             diagonal = 1 - abs(abs(way[0]) - abs(way[1])) * 0.35
-            score = min(reach, 9) * diagonal
+            # Look at both sides too, so that no door or wall fills half of the picture.
+            open_sides = []
+            for turn in (-0.5, -0.25, 0, 0.25, 0.5):
+                aside = (way[0] * np.cos(turn) - way[1] * np.sin(turn), way[0] * np.sin(turn) + way[1] * np.cos(turn))
+                hit = blocked.intersection(LineString([(x, y), (x + aside[0] * 2.5, y + aside[1] * 2.5)]))
+                open_sides.append(2.5 if hit.is_empty else spot.distance(hit))
+            score = min(reach, 9) * diagonal * (0.1 + np.mean(open_sides) / 2.5)
             if best is None or score > best[0]:
                 best = score, (x, y), way, reach
     if best is None:
