@@ -51,7 +51,7 @@ def work():
 
 
 def make_house(http, headers, samples, names=("1_ground_floor.dxf", "2_first_floor.dxf")):
-    project = http.post("/api/projects", json={"name": "Lekki Gardens", "place": "Lekki"}, headers=headers).json["data"]
+    project = http.post("/api/projects", json={"name": "Palm Court", "place": "Lekki"}, headers=headers).json["data"]
     house = http.post("/api/houses", json={"name": "Terrace", "project": project["id"]}, headers=headers).json["data"]
     sent = {"files": [((samples / name).open("rb"), name) for name in names]}
     answer = http.post(f"/api/houses/{house['id']}/drawings", data=sent, headers=headers)
