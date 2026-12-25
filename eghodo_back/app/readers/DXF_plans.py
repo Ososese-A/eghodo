@@ -380,10 +380,11 @@ def wall_end_gaps(walls):
     gaps = []
     for a, b, out in wall_ends(walls):
         ray = strip(a + out * 0.01, b + out * 0.01, out, WIDEST_OPENING)
-        hits = walls.intersection(ray)
-        if hits.is_empty:
+        # A wall that is only touched along its side gives a line and no area, and does not close the gap.
+        hits = polygons_of(walls.intersection(ray))
+        if not hits:
             continue
-        points = np.concatenate([np.array(part.exterior.coords) for part in polygons_of(hits)])
+        points = np.concatenate([np.array(part.exterior.coords) for part in hits])
         reach = float(((points - a) @ out).min())
         if reach >= 0.4:
             gaps.append(strip(a, b, out, reach))

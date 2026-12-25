@@ -3,8 +3,9 @@ import struct
 
 import numpy as np
 import pytest
+from shapely import box, unary_union
 
-from app.readers.DXF_plans import DXF_plans
+from app.readers.DXF_plans import DXF_plans, wall_end_gaps
 from app.readers.Reader_base import Reader_Error
 from app.services import plans, scene_file
 
@@ -65,3 +66,10 @@ def test_people_can_change_names_and_heights_but_not_break_the_house(dxf_plan):
     change["storeys"][0]["openings"][0]["head"] = 2.9
     assert plans.apply_changes(dxf_plan, change)[1]
     assert plans.apply_changes(dxf_plan, {"storeys": "no"})[1]
+
+
+def test_a_wall_that_is_only_touched_does_not_close_a_gap():
+    beside = unary_union([box(0, 0, 3, 0.2), box(4, 0.2, 8, 0.4)])
+    assert wall_end_gaps(beside) == []
+    across = unary_union([box(0, 0, 3, 0.2), box(4, -2, 4.2, 2)])
+    assert [round(gap.area, 3) for gap in wall_end_gaps(across)] == [0.2]
