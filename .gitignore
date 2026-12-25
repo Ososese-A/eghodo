@@ -1,0 +1,12 @@
+.env
+eghodo_data/
+venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.DS_Store
+eghodo_back/samples/house/
+eghodo_front/public/out
+eghodo_front/trial.html
