@@ -73,7 +73,9 @@ def room_views(storeys):
             if spot:
                 views.append({"room": room["id"], "name": room["name"], "kind": room["kind"], "area": room["area"],
                               "storey": number, "from": spot[0], "to": spot[1]})  # fmt: skip
-    return sorted(views, key=lambda view: (ROOM_ORDER.index(view["kind"]) if view["kind"] in ROOM_ORDER else 9, -view["area"]))
+    return sorted(
+        views, key=lambda view: (ROOM_ORDER.index(view["kind"]) if view["kind"] in ROOM_ORDER else 9, -view["area"])
+    )
 
 
 def best_spot(area, polygon, solid):

@@ -61,7 +61,12 @@ class IFC_model(Reader_base):
             storeys.append(make_storey(number, name, height, levels, parts, spaces))
             if not storeys[-1]["rooms"]:
                 problems.append(f"{name}: no closed rooms were found.")
-        return {"source": "ifc", "storeys": storeys, "problems": problems, "faces": place_ceilings(make_faces(parts), levels)}
+        return {
+            "source": "ifc",
+            "storeys": storeys,
+            "problems": problems,
+            "faces": place_ceilings(make_faces(parts), levels),
+        }
 
 
 def read_meshes(ifcopenshell, model):
@@ -224,9 +229,7 @@ def make_faces(parts):
     for part in parts:
         faces += flat_parts(part)
         if len(faces) > MOST_FACES:
-            raise Reader_Error(
-                "This model has too much detail. Save it again without furniture and equipment."
-            )
+            raise Reader_Error("This model has too much detail. Save it again without furniture and equipment.")
     return faces
 
 
@@ -255,10 +258,7 @@ def flat_parts(part):
             u /= np.linalg.norm(u)
         v = np.cross(look, u)
         origin = corners[members[0], 0]
-        flat = [
-            Polygon(np.stack([(corners[i] - origin) @ u, (corners[i] - origin) @ v], axis=1))
-            for i in members
-        ]
+        flat = [Polygon(np.stack([(corners[i] - origin) @ u, (corners[i] - origin) @ v], axis=1)) for i in members]
         shape = unary_union([piece for piece in flat if piece.is_valid]).buffer(0)
         for polygon in polygons_of(shape):
             polygon = polygon.simplify(0.001)
@@ -305,5 +305,3 @@ def look_of(kind, normal, clear):
         "column": ("column", "wall"),
         "beam": ("beam", "wall"),
     }.get(kind, ("wall", "wall"))
-
-

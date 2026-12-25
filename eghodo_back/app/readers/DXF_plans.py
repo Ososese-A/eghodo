@@ -84,14 +84,11 @@ class DXF_plans(Reader_base):
         rooms, outline = find_rooms(walls, [opening["shape"] for opening in openings])
         if not rooms:
             raise Reader_Error(
-                f"No closed rooms were found in {Path(path).name}. Check that the outside walls "
-                "make a closed outline."
+                f"No closed rooms were found in {Path(path).name}. Check that the outside walls make a closed outline."
             )
         records = []
         for polygon in sorted(rooms, key=lambda room: (-round(room.centroid.y), room.centroid.x)):
-            record = room_record(
-                len(records) + 1, number, name_inside(polygon, drawn["name"]), polygon
-            )
+            record = room_record(len(records) + 1, number, name_inside(polygon, drawn["name"]), polygon)
             records.append(record)
         unnamed = sum(record["name"].startswith("Room ") for record in records)
         if unnamed:
@@ -204,8 +201,7 @@ def to_metres(drawn, unit):
         raise Reader_Error("The size of the drawing is not clear. Set its units and save it again.")
     for kind in ("wall", "wall_line", "column", "door", "window", "stair"):
         drawn[kind] = [
-            scale_shape(shape.simplify(0.002 / factor), factor, factor, origin=(0, 0))
-            for shape in drawn[kind]
+            scale_shape(shape.simplify(0.002 / factor), factor, factor, origin=(0, 0)) for shape in drawn[kind]
         ]
     drawn["name"] = [(x * factor, y * factor, words) for x, y, words in drawn["name"]]
     return drawn
@@ -298,9 +294,9 @@ def group_symbols(symbols):
     """The lines of one door or window belong together when they touch."""
     clusters = []
     for kind in ("door", "window"):
-        shapes = [shape for shape, name in symbols if name == kind]
-        for group in polygons_of(unary_union([shape.buffer(0.03) for shape in shapes])):
-            lines = [shape for shape in shapes if shape.intersects(group)]
+        shapes = [symbol for symbol, name in symbols if name == kind]
+        for group in polygons_of(unary_union([symbol.buffer(0.03) for symbol in shapes])):
+            lines = [symbol for symbol in shapes if symbol.intersects(group)]
             clusters.append((unary_union(lines), kind))
     return clusters
 
@@ -414,11 +410,7 @@ def make_opening(gap, kind):
 
 def name_inside(polygon, names):
     """The room's name, leaving out sizes such as 3.6 x 4.2 and areas."""
-    inside = [
-        words
-        for x, y, words in names
-        if polygon.contains(Point(x, y)) and re.search(r"[A-Za-zÀ-ž]{2,}", words)
-    ]
+    inside = [words for x, y, words in names if polygon.contains(Point(x, y)) and re.search(r"[A-Za-zÀ-ž]{2,}", words)]
     words = [text for text in inside if not re.fullmatch(r"[\d.,x×\s]*(m²|m2|sqm|sq\.? ?m|mm|m)?", text)]
     if not words:
         return ""
@@ -442,9 +434,7 @@ def find_stair(drawn, rooms):
     else:
         ends = [(x1, (y1 + y2) / 2), (x2, (y1 + y2) / 2)]
     ups = [Point(x, y) for x, y, words in drawn["name"] if re.search(r"\bup\b", words, re.I)]
-    if ups and min(up.distance(Point(ends[1])) for up in ups) < min(
-        up.distance(Point(ends[0])) for up in ups
-    ):
+    if ups and min(up.distance(Point(ends[1])) for up in ups) < min(up.distance(Point(ends[0])) for up in ups):
         ends.reverse()
     return {"box": [round(v, 3) for v in (x1, y1, x2, y2)], "start": list(ends[0]), "end": list(ends[1])}
 

@@ -149,7 +149,6 @@ def draw_stair(space):
 
 def model_building():
     import ifcopenshell.api as api
-    import ifcopenshell.util.unit
 
     ifc = api.run("project.create_file", version="IFC4")
     project = api.run("root.create_entity", ifc, ifc_class="IfcProject", name="Test house")
@@ -293,8 +292,6 @@ def as_built_mesh(defects=True):
                         block.vertices = points
                     parts.append(block)
         top = z + CEILING
-        for name, x, y in plan["rooms"]:
-            pass
         stair = STAIR if number == 0 else None
         for x1, y1, x2, y2 in slab_pieces(stair):
             low = 0.04 if defects and number == 1 and x1 >= 4.6 and y1 >= 6.9 else 0.0
@@ -375,9 +372,13 @@ def scan(path, defects=True, step_degrees=0.45, noise=0.003, seed=7):
     return len(points)
 
 
-if __name__ == "__main__":
+def make():
     OUT.mkdir(parents=True, exist_ok=True)
     draw_plans()
     model_building()
-    print("scan as built:", scan(OUT / "site_scan.laz"), "points")
     (OUT / "defects.json").write_text(json.dumps(DEFECTS, indent=2) + "\n", encoding="utf-8")
+    return scan(OUT / "site_scan.laz")
+
+
+if __name__ == "__main__":
+    print(f"Made {OUT} with a scan of {make():,} points.")

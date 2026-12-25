@@ -67,9 +67,7 @@ def storey_faces(storeys, number):
     # NOTE: Floors and ceilings, with the stair cut out of both
     stair_up = stair_hole(storey)
     stair_down = stair_hole(storeys[number - 1]) if number else None
-    doors = [
-        Polygon(opening["shape"]) for opening in storey["openings"] if opening["sill"] < 0.05
-    ]
+    doors = [Polygon(opening["shape"]) for opening in storey["openings"] if opening["sill"] < 0.05]
     rooms = [shape(room["polygon"]) for room in storey["rooms"]]
     floor = unary_union([*[room.buffer(0.002) for room in rooms], *doors])
     for polygon in polygons_of(floor.difference(stair_down) if stair_down else floor):

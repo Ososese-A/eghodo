@@ -431,10 +431,14 @@ def check_opening(opening, number, storey, storeys, points, normals, finder, lim
         if abs(wider) > limit:
             word = "wide" if wider > 0 else "narrow"
             text = f"{title} is {abs(wider) * 1000:.0f} mm too {word}"
-            found.append(Defect("dimensional", "opening_width", text, abs(wider) * 1000, grade(abs(wider), limit), **about))
+            found.append(
+                Defect("dimensional", "opening_width", text, abs(wider) * 1000, grade(abs(wider), limit), **about)
+            )
         elif abs(moved) > limit:
             text = f"{title} is {abs(moved) * 1000:.0f} mm too far {compass(along * moved)}"
-            found.append(Defect("misplaced", "opening_place", text, abs(moved) * 1000, grade(abs(moved), limit), **about))
+            found.append(
+                Defect("misplaced", "opening_place", text, abs(moved) * 1000, grade(abs(moved), limit), **about)
+            )
     for value, part in ((sill, "Sill"), (head, "Head")):
         if value is not None and abs(value) > limit:
             text = f"{part} of the {title_low} is {abs(value) * 1000:.0f} mm too {'high' if value > 0 else 'low'}"

@@ -99,13 +99,12 @@ def best_shifts(scan, model, step=0.05, most=3):
     b = np.histogram(model, np.arange(low_b, model.max() + 2 * step, step))[0].astype(float)
     a, b = np.sqrt(a), np.sqrt(b)
     match = np.correlate(b, a, "full")
-    return [
-        low_b - low_a + (peak - len(a) + 1) * step for peak in peaks(match, most, apart=round(0.5 / step))
-    ]
+    return [low_b - low_a + (peak - len(a) + 1) * step for peak in peaks(match, most, apart=round(0.5 / step))]
 
 
 def best_turns(scan_normals, normals, most=4):
     """The walls of a house look mostly in a few directions. Match those directions."""
+
     def headings(ways):
         angle = np.degrees(np.arctan2(ways[:, 1], ways[:, 0])) % 180
         counts = np.histogram(angle, np.arange(0, 181))[0].astype(float)
@@ -126,7 +125,9 @@ def best_moves(scan, walls, most=3):
     def plan(points, low):
         spots = np.floor((points - low) / cell).astype(int)
         size = spots.max(0) + 1
-        return np.minimum(np.bincount(spots[:, 0] * size[1] + spots[:, 1], minlength=size.prod()), 12).reshape(size) / 12
+        return (
+            np.minimum(np.bincount(spots[:, 0] * size[1] + spots[:, 1], minlength=size.prod()), 12).reshape(size) / 12
+        )
 
     a, b = plan(scan, low_a), plan(walls, low_b)
     size = [a.shape[i] + b.shape[i] for i in range(2)]

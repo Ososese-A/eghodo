@@ -115,10 +115,7 @@ def box_faces(centre, size, turn=0.0, **about):
         middle + along * width / 2 * side + across * depth / 2 * end
         for side, end in ((-1, -1), (1, -1), (1, 1), (-1, 1))
     ]
-    faces = [
-        wall_face(corners[index], corners[(index + 1) % 4], z, z + height, **about)
-        for index in range(4)
-    ]
+    faces = [wall_face(corners[index], corners[(index + 1) % 4], z, z + height, **about) for index in range(4)]
     outline = Polygon(corners)
     faces += flat_faces(outline, z + height, True, **about)
     faces += flat_faces(outline, z, False, **about)
