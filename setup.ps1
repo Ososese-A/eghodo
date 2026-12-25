@@ -13,16 +13,37 @@ function Install($name, $id) {
         throw "winget is missing. Install 'App Installer' from the Microsoft Store, then run setup.ps1 again."
     }
     winget install --exact --id $id --accept-source-agreements --accept-package-agreements
-    Check "Installing $name"
+    # winget also reports a failure when the program is already there, so what counts is
+    # whether the program can be found afterwards.
     Update-Path
 }
+function Test-Python($path, $version) {
+    # Really runs it. This leaves out the Microsoft Store placeholder, 32-bit Python and removed copies.
+    if (-not $path -or -not (Test-Path $path)) { return $false }
+    $code = "import sys, venv, ensurepip; print('%d.%d %s' % (sys.version_info[0], sys.version_info[1], sys.maxsize > 2**32))"
+    $answer = try { & $path -c $code 2>$null } catch { $null }
+    return "$answer".Trim() -eq "$version True"
+}
 function Find-Python {
-    # The py launcher skips the Microsoft Store placeholder that only looks like Python.
     # Newer versions than 3.13 are left out, because the 3D package does not support them yet.
     foreach ($version in "3.13", "3.12") {
+        $places = @()
         if (Get-Command py -ErrorAction SilentlyContinue) {
-            $path = try { & py "-$version" -c "import sys; print(sys.executable)" 2>$null } catch { $null }
-            if ($path -and (Test-Path $path)) { return $path }
+            $places += try { & py "-$version" -c "import sys; print(sys.executable)" 2>$null } catch { $null }
+        }
+        # The py launcher is not always installed, so also look where Windows notes each Python.
+        foreach ($root in "HKCU:\Software\Python", "HKLM:\Software\Python") {
+            $key = Get-Item "$root\PythonCore\$version\InstallPath" -ErrorAction SilentlyContinue
+            if ($key -and $key.GetValue("")) { $places += Join-Path $key.GetValue("") "python.exe" }
+        }
+        $short = $version -replace "\.", ""
+        $places += "$env:LOCALAPPDATA\Programs\Python\Python$short\python.exe"
+        $places += "$env:ProgramFiles\Python$short\python.exe"
+        $places += "C:\Python$short\python.exe"
+        $places += Get-Command python, "python$version" -All -CommandType Application -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Source }
+        foreach ($path in $places) {
+            if (Test-Python $path $version) { return $path }
         }
     }
     return $null
@@ -30,12 +51,17 @@ function Find-Python {
 
 # NOTE: STEP 1 - Programs
 $python = Find-Python
-if (-not $python) {
-    Install "Python" "Python.Python.3.13"
+foreach ($version in "3.13", "3.12") {
+    if ($python) { break }
+    Install "Python $version" "Python.Python.$version"
     $python = Find-Python
-    if (-not $python) { throw "Python is installed, but this window cannot see it yet. Open a new PowerShell window and run setup.ps1 again." }
 }
+if (-not $python) { throw "Python 3.13 was not found. Install it from https://www.python.org/downloads/windows/, open a new PowerShell window and run setup.ps1 again." }
+Write-Host "Using $python"
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Install "Node.js" "OpenJS.NodeJS.LTS" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    throw "Node.js was not found. Open a new PowerShell window and run setup.ps1 again."
+}
 
 # NOTE: STEP 2 - Settings file with its own secret
 if (-not (Test-Path .env)) {
@@ -48,7 +74,7 @@ if (-not (Test-Path .env)) {
 
 # NOTE: STEP 3 - Backend packages
 Step "Installing the backend packages"
-if (-not (Test-Path eghodo_back\venv)) { & $python -m venv eghodo_back\venv; Check "Making the Python folder" }
+if (-not (Test-Path eghodo_back\venv\Scripts\python.exe)) { & $python -m venv eghodo_back\venv; Check "Making the Python folder" }
 $venv = "$PSScriptRoot\eghodo_back\venv\Scripts\python.exe"
 & $venv -m pip install --quiet --disable-pip-version-check -r eghodo_back\requirements.txt
 Check "Installing the backend packages"
@@ -65,13 +91,10 @@ try {
 
 # NOTE: STEP 5 - AI engine. The model itself is the one that Iwenna downloaded.
 if (-not (Get-Command llama-server -ErrorAction SilentlyContinue)) {
-    Step "Installing the AI engine"
-    $winget = Get-Command winget -ErrorAction SilentlyContinue
-    if ($winget) { winget install --exact --id ggml.llamacpp --accept-source-agreements --accept-package-agreements }
-    if (-not $winget -or $LASTEXITCODE -ne 0) {
-        Write-Host "The AI engine was not installed. Everything except the offline AI works without it." -ForegroundColor Yellow
+    if (Get-Command winget -ErrorAction SilentlyContinue) { Install "the AI engine" "ggml.llamacpp" }
+    if (-not (Get-Command llama-server -ErrorAction SilentlyContinue)) {
+        Write-Host "The AI engine was not found in this window. Everything except the offline AI works without it." -ForegroundColor Yellow
     }
-    Update-Path
 }
 
 # NOTE: STEP 6 - What is still to be filled in
