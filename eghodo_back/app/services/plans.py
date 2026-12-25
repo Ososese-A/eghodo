@@ -16,7 +16,9 @@ def paths_of(house):
 
 def read(house):
     paths = paths_of(house)
-    return IFC_model().read(paths) if paths[0].suffix == ".ifc" else DXF_plans().read(paths)
+    if paths[0].suffix == ".ifc":
+        return IFC_model().read(paths)
+    return DXF_plans().read(paths, [drawing["name"] for drawing in house["drawings"]])
 
 
 def without_faces(plan):

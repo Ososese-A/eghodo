@@ -29,14 +29,24 @@ from app.readers.Reader_base import (
 from app.utils.face_action import polygons_of
 
 LAYERS = (
-    ("skip", r"dim|hatch|grid|axis|text.?note|notes?$|title|furn|elec|e-board|plumb|cota|defpoints"),
+    # Revit writes the numbers of doors and windows on layers such as A-DOOR-IDEN, and room names on A-AREA-IDEN.
+    ("skip", r"(?<!area)-iden|dim|hatch|grid|axis|text.?note|notes?$|title|furn|elec|e-board|plumb|cota|defpoints"),
     ("window", r"win|glaz|wdw|fenster|fenetre|ventana"),
     ("door", r"door|dr\b|\bdor|tuer|tür|porte|puerta"),
-    ("stair", r"stair|step|treppe|escal"),
+    ("stair", r"stair|strs|step|treppe|escal"),
     ("column", r"column|\bcols?\b|pillar|stütze"),
     ("wall", r"wall|\bwl\b|wand|mur\b|muro|partition|brick|block.?work"),
-    ("name", r"room|space|name|text|label|anno|raum"),
+    ("name", r"room|area|space|name|text|label|anno|raum"),
 )
+# What the title of a sheet says when the sheet shows something else than one floor.
+OTHER_SHEETS = (
+    (r"(?!.*plan).*\b(cross |long )?section\b.*", "a section, which shows the house cut open from the side"),
+    (r"(?!.*plan).*\belevations?\b.*", "an elevation, which shows the house from outside"),
+    (r".*\bsite (plan|layout)\b.*", "a site plan, which shows the plot"),
+    (r".*\broof\b.*\b(plan|layout)\b.*", "a roof plan, which shows the house from above"),
+    (r".*\bceiling (plan|layout)\b.*", "a ceiling plan"),
+)
+WANTED = "Send the floor plan of each floor, such as the ground floor plan and the first floor plan."
 UNIT_METRES = {1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1.0}
 WALL_THICKNESS = (0.05, 0.6)
 WIDEST_OPENING = 6.0
@@ -56,12 +66,22 @@ class DXF_plans(Reader_base):
         self.floor_to_floor = floor_to_floor
         self.ceiling = ceiling
 
-    def read(self, paths):
-        storeys, problems = [], []
+    def read(self, paths, names=None):
+        """`names` are what the person calls the files. On disk they have names of our own."""
+        storeys, problems, refused = [], [], []
         for number, path in enumerate(paths):
-            storey, notes = self.read_storey(path, number)
+            try:
+                storey, notes = self.read_storey(path, number)
+            except Reader_Error as error:
+                own = Path(path).name
+                refused.append(str(error).replace(own, names[number] if names else own))
+                continue
             storeys.append(storey)
             problems += [f"{storey['name']}: {note}" for note in notes]
+        if refused:
+            # Every wrong file at once, so nobody has to send them again one by one.
+            wanted = f" {WANTED}" if any(WANTED in message for message in refused) else ""
+            raise Reader_Error(" ".join(message.replace(f" {WANTED}", "") for message in refused) + wanted)
         line_up(storeys)
         return {"source": "dxf", "storeys": storeys, "problems": problems}
 
@@ -123,9 +143,29 @@ def open_drawing(path):
         ) from error
 
 
+def other_sheet(drawing):
+    """What a sheet shows when it is no floor plan, or None. Only the paper around the drawing is read."""
+    if not len(drawing.modelspace()):
+        return "only a title page, without a drawing in it"
+    titles = []
+    for layout in drawing.layouts:
+        if layout.name != "Model":
+            titles += [" ".join(text.plain_text().split()).lower() for text in layout.query("TEXT MTEXT")]
+    # Longer texts are notes, not titles.
+    titles = [title for title in titles if len(title) <= 60]
+    found = [(title, what) for title in titles for pattern, what in OTHER_SHEETS if re.fullmatch(pattern, title)]
+    others = {title for title, _ in found}
+    if any(re.search(r"\bplan\b", title) for title in titles if title not in others):
+        return None
+    return found[0][1] if found else None
+
+
 def read_shapes(path):
     """Everything in the drawing, sorted by what its layer says it is, in metres."""
     drawing = open_drawing(path)
+    other = other_sheet(drawing)
+    if other:
+        raise Reader_Error(f"{Path(path).name} is {other}. {WANTED}")
     drawn = {kind: [] for kind in ("wall", "wall_line", "column", "door", "window", "stair", "name")}
     drawn["layers"] = set()
 

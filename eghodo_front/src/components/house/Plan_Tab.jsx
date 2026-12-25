@@ -59,8 +59,11 @@ function Drawings({ house, onDone }) {
     <section className="drawings">
       <h2>Add the drawing</h2>
       <p>
-        One DXF file for each floor, or one IFC file for the whole house. If you have a DWG, open it in AutoCAD and choose Save As,
-        then DXF.
+        Best is one IFC file of the whole house. In Revit choose File, Export, IFC. It holds every floor with its heights.
+      </p>
+      <p>
+        Without an IFC, send one DXF floor plan for each floor. Leave out sections, elevations, site plans and roof plans. If you have
+        a DWG, open it in AutoCAD and choose Save As, then DXF.
       </p>
       <input
         ref={input}

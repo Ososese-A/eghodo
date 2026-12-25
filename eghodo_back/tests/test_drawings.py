@@ -1,6 +1,7 @@
 import json
 import struct
 
+import ezdxf
 import numpy as np
 import pytest
 from shapely import box, unary_union
@@ -73,3 +74,48 @@ def test_a_wall_that_is_only_touched_does_not_close_a_gap():
     assert wall_end_gaps(beside) == []
     across = unary_union([box(0, 0, 3, 0.2), box(4, -2, 4.2, 2)])
     assert [round(gap.area, 3) for gap in wall_end_gaps(across)] == [0.2]
+
+
+def sheet(path, title):
+    drawing = ezdxf.new("R2018")
+    drawing.modelspace().add_line((0, 0), (9000, 0), dxfattribs={"layer": "A-WALL"})
+    drawing.layout("Layout1").add_mtext(title)
+    drawing.saveas(path)
+    return path
+
+
+def test_sheets_that_are_no_floor_plan_are_named_all_at_once(tmp_path):
+    titles = {"a": "SECTION 1", "b": "RIGHT ELEVATION", "c": "05. Roof Plan", "d": "Unit Site Plan"}
+    paths = [sheet(tmp_path / f"{name}.dxf", title) for name, title in titles.items()]
+    ezdxf.new().saveas(tmp_path / "e.dxf")
+    with pytest.raises(Reader_Error) as error:
+        DXF_plans().read([*paths, tmp_path / "e.dxf"], [f"House {name}.dxf" for name in "ABCDE"])
+    message = str(error.value)
+    for part in ("House A.dxf is a section", "House B.dxf is an elevation", "House C.dxf is a roof plan",
+                 "House D.dxf is a site plan", "House E.dxf is only a title page"):  # fmt: skip
+        assert part in message
+    assert message.count("Send the floor plan of each floor") == 1
+
+
+def test_a_floor_plan_sheet_may_mention_a_section(samples, dxf_plan, tmp_path):
+    """The way Revit writes a sheet: its own layer names, single lines, and tags beside the names."""
+    drawing = ezdxf.readfile(samples / "1_ground_floor.dxf")
+    drawing.layout("Layout1").add_mtext("GROUND FLOOR PLAN")
+    drawing.layout("Layout1").add_mtext("SECTION 1")
+    space = drawing.modelspace()
+    layers = {"A-ROOM-NAME": "A-AREA-IDEN", "A-WINDOW": "A-GLAZ", "A-STAIR": "S-STRS"}
+    for entity in list(space):
+        entity.dxf.layer = layers.get(entity.dxf.layer, entity.dxf.layer)
+        if entity.dxf.layer == "A-AREA-IDEN":
+            x, y = entity.dxf.align_point.x, entity.dxf.align_point.y
+            space.add_mtext("W8", dxfattribs={"layer": "A-GLAZ-IDEN", "insert": (x, y + 100)})
+            space.add_mtext("21 m²", dxfattribs={"layer": "A-AREA-IDEN", "insert": (x, y + 50)})
+        if entity.dxftype() == "LWPOLYLINE" and entity.dxf.layer == "A-WALL":
+            entity.explode()
+    drawing.saveas(tmp_path / "revit.dxf")
+    storey, wanted = DXF_plans().read([tmp_path / "revit.dxf"])["storeys"][0], dxf_plan["storeys"][0]
+    assert [(room["name"], room["area"]) for room in storey["rooms"]] == [
+        (room["name"], room["area"]) for room in wanted["rooms"]
+    ]
+    assert [opening["kind"] for opening in storey["openings"]] == [opening["kind"] for opening in wanted["openings"]]
+    assert storey["stair"] == wanted["stair"]
