@@ -48,11 +48,17 @@ class IFC_model(Reader_base):
 
         for part in parts:
             part["storey"] = storey_of(part, levels)
-        used = sorted({part["storey"] for part in parts if part["kind"] in {"wall", "column"}})
-        order = {old: new for new, old in enumerate(used)}
-        parts = [part for part in parts if part["storey"] in order or part["kind"] == "roof"]
+        # Foundations and roofs are often storeys of their own. Only floors that people live on
+        # have doors or windows, and the rest belongs to the nearest of those.
+        walled = {part["storey"] for part in parts if part["kind"] in {"wall", "column"}}
+        lived_in = {part["storey"] for part in parts if part["kind"] in {"door", "window"}} & walled
+        used = sorted(lived_in or walled)
         for part in parts:
-            part["storey"] = order.get(part["storey"], len(used) - 1)
+            if part["storey"] < used[0]:
+                part["kind"] = "base"
+            elif part["storey"] > used[-1]:
+                part["kind"] = "roof"
+            part["storey"] = max((new for new, old in enumerate(used) if old <= part["storey"]), default=0)
         levels = [levels[number] for number in used]
 
         spaces = [part for part in meshes if part["class"] == "IfcSpace"]
@@ -97,12 +103,19 @@ def read_meshes(ifcopenshell, model):
                 "kind": next((kind for start, kind in KINDS if product.is_a().startswith(start)), "fitting"),
                 "name": (getattr(product, "LongName", None) or product.Name or product.is_a()).strip(),
                 "points": points,
-                "triangles": triangles,
+                "triangles": outwards(points, triangles),
                 "clear": clear,
                 "storey": None,
             }  # fmt: skip
         if not iterator.next():
             break
+
+
+def outwards(points, triangles):
+    """Some programs write a solid inside out. Its volume is then negative, so turn it around."""
+    a, b, c = (points[triangles[:, index]] - points.mean(0) for index in range(3))
+    volume = np.einsum("ij,ij->i", a, np.cross(b, c)).sum()
+    return triangles[:, ::-1] if volume < 0 else triangles
 
 
 def storey_levels(ifcopenshell, model, parts):
@@ -275,6 +288,9 @@ def flat_parts(part):
 def place_ceilings(faces, levels):
     """The underside of a slab or flat roof is the ceiling of the storey below it."""
     for face in faces:
+        if face.kind == "floor" and face.origin[2] > levels[face.storey][1] + 1.2:
+            # The top of a hung ceiling, which nobody walks on.
+            face.kind, face.material = "roof", "ceiling"
         if face.kind not in {"ceiling", "roof"} or face.normal[2] > -0.999:
             continue
         below = [number for number, (_, height) in enumerate(levels) if height + 1.2 < face.origin[2]]
@@ -299,6 +315,7 @@ def look_of(kind, normal, clear):
     if kind == "window":
         return "fitting", "frame"
     return {
+        "base": ("base", "wall"),
         "stair": ("stair", "stair"),
         "furniture": ("furniture", "furniture"),
         "fitting": ("fitting", "frame"),

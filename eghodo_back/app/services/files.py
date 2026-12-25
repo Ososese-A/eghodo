@@ -63,5 +63,5 @@ def walkthrough(house):
     if not house.get("version"):
         return None
     place = root() / "houses" / house["_id"] / house["version"]
-    return {"scene": address(place / "scene.json"), "model": address(place / "house.glb"),
+    return {"version": house["version"], "scene": address(place / "scene.json"), "model": address(place / "house.glb"),
             "light": address(place / "light.webp")}  # fmt: skip

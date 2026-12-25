@@ -1,0 +1,15 @@
+meta {
+  name: Delete a scan
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/scans/{{scanId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

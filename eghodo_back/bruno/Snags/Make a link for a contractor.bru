@@ -1,0 +1,25 @@
+meta {
+  name: Make a link for a contractor
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/houses/{{houseId}}/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "assignee": "Tunde Plumbing"
+  }
+}
+
+script:post-response {
+  if (res.body.data) bru.setEnvVar("fixToken", res.body.data.url.split("/").pop());
+}

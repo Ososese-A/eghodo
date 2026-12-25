@@ -1,0 +1,21 @@
+meta {
+  name: Check a scan again
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/scans/{{scanId}}/again
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "tolerance_mm": 15
+  }
+}

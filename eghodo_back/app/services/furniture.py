@@ -112,9 +112,11 @@ def furnish_room(storey, number, room):
     kept = keep_clear(storey, polygon)
     faces = []
 
-    def place(piece, corner, along, inward):
-        nonlocal kept
+    def place(piece, corner, along, inward, low=False):
         for x, y, z, width, depth, height, colour in piece[2]:
+            # Mirrors and wall cupboards do not hang in front of a window.
+            if low and z >= 1:
+                continue
             spot = corner + along * x + inward * y
             turn = float(np.arctan2(along[1], along[0]))
             faces.extend(
@@ -137,8 +139,8 @@ def furnish_room(storey, number, room):
         for piece in sizes:
             spot = find_spot(polygon, kept, piece, storey, room["kind"])
             if spot:
-                corner, along, inward, area = spot
-                place(piece, corner, along, inward)
+                corner, along, inward, area, hides_window = spot
+                place(piece, corner, along, inward, hides_window)
                 kept = unary_union([kept, area.buffer(0.04)])
                 break
     return faces
@@ -191,5 +193,5 @@ def find_spot(polygon, kept, piece, storey, kind):
             centred = 1 - abs(step / length - 0.5) * 2
             score = length * 0.4 + centred * (0.4 if kind == "bath" else 2.0) - 5 * hides_window
             if best is None or score > best[0]:
-                best = score, (corner, along, inward, area)
+                best = score, (corner, along, inward, area, hides_window)
     return best[1] if best else None

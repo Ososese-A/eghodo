@@ -392,8 +392,8 @@ def check_opening(opening, number, storey, storeys, points, normals, finder, lim
     if filled.mean() > 0.8:
         return [Defect("missing", "opening_blocked", f"{title} is blocked up", None, "critical", **about)]
     if filled[: max(2, rows // 5)].all():
-        up = (np.argmin(filled) * 0.1 + 0.08) * 1000
-        return [Defect("dimensional", "opening_sill", f"Sill of the {title_low} is about {up / 10:.0f} cm too high",
+        up = (np.argmin(filled) * 0.1 + 0.03) * 1000
+        return [Defect("dimensional", "opening_sill", f"Sill of the {title_low} is about {round(up / 100) * 10} cm too high",
                        up, "major", **about)]  # fmt: skip
 
     def edge(value, spot, facing, others):

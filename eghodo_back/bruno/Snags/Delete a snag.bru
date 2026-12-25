@@ -1,0 +1,15 @@
+meta {
+  name: Delete a snag
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/snags/{{snagId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

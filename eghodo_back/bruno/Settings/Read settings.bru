@@ -1,0 +1,15 @@
+meta {
+  name: Read settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

@@ -19,7 +19,8 @@ def make(plan, folder, furnished=True):
     """Build the whole walkthrough into a folder. Returns the description that the site also needs."""
     storeys = plan["storeys"]
     faces = building.build(plan)
-    if furnished:
+    # Some models bring their own furniture.
+    if furnished and not any(face.kind == "furniture" for face in faces):
         placed = furniture.furnish(storeys)
         building.name_rooms(placed, storeys)
         faces += placed
@@ -33,7 +34,7 @@ def make(plan, folder, furnished=True):
     (folder / "light.webp").write_bytes(picture)
     (folder / "house.glb").write_bytes(write_glb(faces, places, size, density))
     about = describe(plan, faces, white)
-    (folder / "scene.json").write_text(json.dumps(about, separators=(",", ":")), encoding="utf-8")
+    (folder / "scene.json").write_text(json.dumps(about, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     return about
 
 
@@ -63,13 +64,12 @@ def room_views(storeys):
         walk = shape(storey["walk"]) if storey["walk"] else None
         if walk is None or walk.is_empty:
             continue
-        solid = shape(storey["walls"]) if storey["walls"] else LineString()
         for room in storey["rooms"]:
             if room["kind"] == "outside" or room["area"] < 1.5:
                 continue
             polygon = shape(room["polygon"])
             area = polygon.buffer(-0.3).intersection(walk)
-            spot = best_spot(area if not area.is_empty else polygon.buffer(-0.2).intersection(walk), polygon, solid)
+            spot = best_spot(area if not area.is_empty else polygon.buffer(-0.2).intersection(walk), polygon)
             if spot:
                 views.append({"room": room["id"], "name": room["name"], "kind": room["kind"], "area": room["area"],
                               "storey": number, "from": spot[0], "to": spot[1]})  # fmt: skip
@@ -78,7 +78,7 @@ def room_views(storeys):
     )
 
 
-def best_spot(area, polygon, solid):
+def best_spot(area, polygon):
     pieces = polygons_of(area)
     if not pieces:
         return None
@@ -95,10 +95,10 @@ def best_spot(area, polygon, solid):
                 continue
             way = np.array([middle.x - x, middle.y - y])
             way /= np.hypot(*way)
-            # How far the eye can travel through the middle of the room before it meets a wall.
+            # How far the eye can travel through the room before it meets the other side.
             sight = LineString([(x, y), (x + way[0] * 12, y + way[1] * 12)])
-            wall = solid.intersection(sight)
-            reach = spot.distance(wall) if not wall.is_empty else 12
+            side = polygon.exterior.intersection(sight)
+            reach = 12 if side.is_empty else spot.distance(side)
             diagonal = 1 - abs(abs(way[0]) - abs(way[1])) * 0.35
             score = min(reach, 9) * diagonal
             if best is None or score > best[0]:

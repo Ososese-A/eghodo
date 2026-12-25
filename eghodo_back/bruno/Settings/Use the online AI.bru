@@ -1,0 +1,21 @@
+meta {
+  name: Use the online AI
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "ai": "online"
+  }
+}

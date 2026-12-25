@@ -1,0 +1,15 @@
+meta {
+  name: Delete a house
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/houses/{{houseId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

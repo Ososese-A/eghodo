@@ -1,0 +1,11 @@
+meta {
+  name: Open a public page
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/public/houses/{{publicToken}}
+  body: none
+  auth: none
+}

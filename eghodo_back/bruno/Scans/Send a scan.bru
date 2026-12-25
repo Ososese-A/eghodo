@@ -1,0 +1,25 @@
+meta {
+  name: Send a scan
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/houses/{{houseId}}/scans
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  scan: @file(../samples/house/site_scan.laz)
+  plot: Plot 14
+  tolerance_mm: 10
+}
+
+script:post-response {
+  if (res.body.data) bru.setEnvVar("scanId", res.body.data.id);
+}

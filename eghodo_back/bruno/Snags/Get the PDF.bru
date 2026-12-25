@@ -1,0 +1,15 @@
+meta {
+  name: Get the PDF
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/houses/{{houseId}}/report.pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

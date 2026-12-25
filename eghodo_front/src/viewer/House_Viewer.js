@@ -69,6 +69,7 @@ export default class House_Viewer {
       loader.loadAsync(files.model, ({ loaded, total }) => total && onProgress(loaded / total)),
       new THREE.TextureLoader().loadAsync(files.light),
     ]);
+    // The page may have been closed while the files were on their way.
     if (this.stopped.signal.aborted) return;
     this.about = about;
     light.flipY = false;
@@ -133,6 +134,11 @@ export default class House_Viewer {
     }
     const view = this.about.views.find((option) => option.storey === number);
     if (view) this.goTo(view);
+  }
+
+  walkInside() {
+    this.setMode("walk");
+    this.goToStorey(this.storey);
   }
 
   walkTo(spot) {
@@ -313,7 +319,7 @@ export default class House_Viewer {
 
   resize() {
     const { clientWidth, clientHeight } = this.box;
-    if (!clientWidth || !clientHeight) return;
+    if (!clientWidth || !clientHeight || this.filming) return;
     this.renderer.setSize(clientWidth, clientHeight);
     this.camera.aspect = clientWidth / clientHeight;
     // A tall phone screen would otherwise show only a narrow strip of the room.
@@ -322,8 +328,63 @@ export default class House_Viewer {
     this.camera.updateProjectionMatrix();
   }
 
-  isFree(spot) {
-    return contains(this.about.storeys[this.storey].walk, spot);
+  /** Stop the live picture, so that a film can be drawn frame by frame. */
+  startFilm(width, height) {
+    this.renderer.setAnimationLoop(null);
+    this.filming = { ratio: this.renderer.getPixelRatio(), mode: this.mode, spot: this.spot, storey: this.storey };
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.fov = 62;
+    this.camera.updateProjectionMatrix();
+  }
+
+  endFilm() {
+    const { ratio, storey, spot } = this.filming;
+    this.filming = null;
+    this.renderer.setPixelRatio(ratio);
+    Object.assign(this, { storey, spot });
+    this.showStoreys();
+    this.resize();
+    this.renderer.setAnimationLoop((time) => this.frame(time));
+  }
+
+  /** One frame inside a room. `part` goes from 0 to 1 while the camera glides forward and turns a little. */
+  drawRoom(view, part) {
+    const way = [view.to[0] - view.from[0], view.to[1] - view.from[1]];
+    const far = Math.hypot(...way) || 1;
+    const storey = this.about.storeys[view.storey];
+    let glide = Math.min(1.3, far * 0.45) * part;
+    const at = (metres) => [view.from[0] + (way[0] / far) * metres, view.from[1] + (way[1] / far) * metres];
+    while (glide > 0 && !contains(storey.walk, at(glide))) glide -= 0.05;
+    this.camera.position.copy(toScene(at(Math.max(glide, 0)), storey.elevation + this.about.eye));
+    this.camera.rotation.set(-0.06, Math.atan2(-way[0], way[1]) + (part - 0.5) * 0.35, 0);
+    this.drawFilmFrame(INSIDE_LIGHT);
+  }
+
+  /** One frame of the whole house from outside, while the camera goes part of the way around it. */
+  drawOutside(part) {
+    const [x1, y1, x2, y2, top] = this.about.bounds;
+    const size = Math.max(Math.hypot(x2 - x1, y2 - y1), top * 2);
+    const around = -0.75 + part * 0.7;
+    const middle = toScene([(x1 + x2) / 2, (y1 + y2) / 2], top * 0.42);
+    this.camera.position.set(
+      middle.x + Math.sin(around) * size * 1.25, top * 0.75, middle.z + Math.cos(around) * size * 1.25,
+    );
+    this.camera.lookAt(middle);
+    this.drawFilmFrame(OUTSIDE_LIGHT);
+  }
+
+  drawFilmFrame(light) {
+    this.renderer.toneMappingExposure = light;
+    for (const mesh of this.meshes) mesh.visible = true;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** A still jpg of what is on the screen now. */
+  picture() {
+    this.renderer.render(this.scene, this.camera);
+    return new Promise((resolve) => this.canvas.toBlob(resolve, "image/jpeg", 0.92));
   }
 
   dispose() {

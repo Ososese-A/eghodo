@@ -1,0 +1,20 @@
+meta {
+  name: Make an AI film
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/houses/{{houseId}}/films
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  picture: @file(picture.jpg)
+  move: forward
+}

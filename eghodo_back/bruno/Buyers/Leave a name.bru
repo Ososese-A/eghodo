@@ -1,0 +1,21 @@
+meta {
+  name: Leave a name
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/public/houses/{{publicToken}}/leads
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Ada Obi",
+    "phone": "+234 803 000 0000",
+    "email": "",
+    "message": "When is it ready?",
+    "agreed": true
+  }
+}

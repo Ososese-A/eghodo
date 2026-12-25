@@ -1,0 +1,22 @@
+meta {
+  name: Change an estate
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/projects/{{projectId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Palm Court",
+    "place": "Ajah, Lagos"
+  }
+}

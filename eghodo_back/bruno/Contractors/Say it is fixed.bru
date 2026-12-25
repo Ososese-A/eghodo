@@ -1,0 +1,18 @@
+meta {
+  name: Say it is fixed
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/public/fixes/{{fixToken}}/{{snagId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fixed": true,
+    "comment": "Done today."
+  }
+}

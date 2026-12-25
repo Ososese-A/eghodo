@@ -1,0 +1,19 @@
+meta {
+  name: Send the drawings
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/houses/{{houseId}}/drawings
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  files: @file(../samples/house/1_ground_floor.dxf|../samples/house/2_first_floor.dxf)
+}

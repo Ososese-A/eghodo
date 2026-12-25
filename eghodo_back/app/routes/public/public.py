@@ -94,7 +94,7 @@ class Public_Fix_List(Resource):
         return data_response({
             "house": house["name"], "company": user.find(found["owner"])["company"], "assignee": found["assignee"],
             "storeys": [{"name": storey["name"], "outline": storey["outline"], "walls": storey["walls"],
-                         "rooms": [{key: room[key] for key in ("id", "name", "polygon")} for room in storey["rooms"]]}
+                         "rooms": [{key: room[key] for key in ("id", "name", "polygon", "length", "width")} for room in storey["rooms"]]}
                         for storey in storeys],
             "snags": [show_for_contractor(snag) for snag in snags_of(found)],
         })  # fmt: skip
